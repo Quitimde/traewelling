@@ -1,0 +1,157 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docs/hosting/docker/Dockerfile
+    restart: always
+    expose:
+      - "80"
+    networks:
+      - internal
+    environment:
+      CONTAINER_ROLE: app
+      APP_NAME: "Träwelling"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL}
+      FORCE_HTTPS: "true"
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_DRIVER: log
+      SESSION_LIFETIME: "120"
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      POST_SOCIAL: "false"
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      WEBHOOKS_ACTIVE: "true"
+      WEBFINGER_ACTIVE: "true"
+    volumes:
+      - storage:/var/www/html/storage
+      - avatars:/var/www/html/public/uploads/avatars
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docs/hosting/docker/Dockerfile
+    restart: always
+    networks:
+      - internal
+    environment:
+      CONTAINER_ROLE: scheduler
+      APP_NAME: "Träwelling"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL}
+      FORCE_HTTPS: "true"
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_DRIVER: log
+      SESSION_LIFETIME: "120"
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      POST_SOCIAL: "false"
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      WEBHOOKS_ACTIVE: "true"
+      WEBFINGER_ACTIVE: "true"
+    volumes:
+      - storage:/var/www/html/storage
+      - avatars:/var/www/html/public/uploads/avatars
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  queue:
+    build:
+      context: .
+      dockerfile: docs/hosting/docker/Dockerfile
+    restart: always
+    networks:
+      - internal
+    environment:
+      CONTAINER_ROLE: queue
+      APP_NAME: "Träwelling"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL}
+      FORCE_HTTPS: "true"
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_DRIVER: log
+      SESSION_LIFETIME: "120"
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      POST_SOCIAL: "false"
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      WEBHOOKS_ACTIVE: "true"
+      WEBFINGER_ACTIVE: "true"
+    volumes:
+      - storage:/var/www/html/storage
+      - avatars:/var/www/html/public/uploads/avatars
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  database:
+    image: mariadb:13
+    restart: always
+    volumes:
+      - database-data:/var/lib/mysql
+    networks:
+      - internal
+    environment:
+      TZ: Europe/Berlin
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis
+    restart: always
+    networks:
+      - internal
+
+networks:
+  internal:
+    external: false
+
+volumes:
+  database-data:
+  avatars:
+  storage:
